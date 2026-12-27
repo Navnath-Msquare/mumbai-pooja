@@ -17,68 +17,60 @@ const NAV_DATA = {
     address: '302 ए, नीलकंठ अपार्टमेंट, भायन्दर पूर्व, मुंबई - 401105',
     topStripNote: 'सभी प्रकार के वैदिक अनुष्ठान हेतु संपर्क करें',
     home: 'मुख्य पृष्ठ',
-    poojas: 'पूजा व सामग्री',
-    panditji: 'आचार्य परिचय',
-    samagri: 'सामग्री व विधि',
-    blogs: 'ज्ञान व प्रश्न',
-    contact: 'संपर्क व बुकिंग',
+    poojas: 'पूजाएं',
+    samagri: 'सामग्री',
+    about: 'आचार्य जी',
+    reviews: 'समीक्षा',
+    guides: 'ज्ञान व प्रश्न',
+    contact: 'संपर्क',
   },
   mr: {
     address: '302 ए, नीळकंठ अपार्टमेंट, भाईंदर पूर्व, मुंबई - 401105',
     topStripNote: 'सर्व प्रकारच्या वैदिक अनुष्ठानासाठी संपर्क साधा',
     home: 'मुख्य पान',
-    poojas: 'पूजा व साहित्य',
-    panditji: 'आचार्य परिचय',
-    samagri: 'साहित्य व विधी',
-    blogs: 'माहिती व प्रश्न',
-    contact: 'संपर्क व बुकिंग',
+    poojas: 'पूजा',
+    samagri: 'साहित्य',
+    about: 'आचार्य जी',
+    reviews: 'अभिप्राय',
+    guides: 'माहिती व प्रश्न',
+    contact: 'संपर्क',
   },
   en: {
     address: '302 A, Neelkanth Apt, Bhayandar East, Mumbai - 401105',
     topStripNote: 'Contact for all types of Vedic Pooja & Anushthan',
     home: 'Home',
-    poojas: 'Poojas & Samagri',
-    panditji: 'About Pandit Ji',
-    samagri: 'Samagri Guide',
-    blogs: 'Guides & FAQ',
-    contact: 'Book Pooja',
+    poojas: 'Poojas',
+    samagri: 'Samagri',
+    about: 'About',
+    reviews: 'Reviews',
+    guides: 'Guides',
+    contact: 'Contact',
   },
 };
 
-export default function Navbar() {
+export default function Navbar({ currentPage, onNavigate }) {
   const { lang, setLang } = useLanguage();
   const t = NAV_DATA[lang];
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
-  const [hoveredHref, setHoveredHref] = useState(null);
-  const [activeHref, setActiveHref] = useState('#home');
+  const [hoveredPage, setHoveredPage] = useState(null);
   const dropdownRef = useRef(null);
 
   const navLinks = [
-    { href: '#home', label: t.home },
-    { href: '#poojas', label: t.poojas },
-    { href: '#panditji', label: t.panditji },
-    { href: '#samagri-guide', label: t.samagri },
-    { href: '#blogs-faq', label: t.blogs },
-    { href: '#contact', label: t.contact },
+    { id: 'home', label: t.home },
+    { id: 'poojas', label: t.poojas },
+    { id: 'samagri', label: t.samagri },
+    { id: 'about', label: t.about },
+    { id: 'reviews', label: t.reviews },
+    { id: 'guides', label: t.guides },
+    { id: 'contact', label: t.contact },
   ];
 
   const activeLangObj = LANGUAGES.find((l) => l.code === lang) || LANGUAGES[0];
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 24);
-      const sectionIds = ['home', 'poojas', 'panditji', 'samagri-guide', 'blogs-faq', 'contact'];
-      const scrollPos = window.scrollY + 140;
-      for (let i = sectionIds.length - 1; i >= 0; i--) {
-        const el = document.getElementById(sectionIds[i]);
-        if (el && el.offsetTop <= scrollPos) {
-          setActiveHref(`#${sectionIds[i]}`);
-          break;
-        }
-      }
-    };
+    const onScroll = () => setScrolled(window.scrollY > 24);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -99,6 +91,11 @@ export default function Navbar() {
       window.removeEventListener('keydown', onEsc);
     };
   }, []);
+
+  const handleSelectPage = (pageId) => {
+    onNavigate(pageId);
+    setMobileOpen(false);
+  };
 
   return (
     <header className="sticky top-0 z-50">
@@ -132,24 +129,29 @@ export default function Navbar() {
         }`}
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-2 sm:gap-3">
-          <a href="#home" aria-label="Mumbai Pooja Home" className="shrink-0">
+          <button
+            type="button"
+            onClick={() => handleSelectPage('home')}
+            aria-label="Mumbai Pooja Home"
+            className="shrink-0 text-left cursor-pointer"
+          >
             <AnimatedLogo size="md" />
-          </a>
+          </button>
 
           {/* Desktop Links with Sliding Hover Pill */}
           <div
-            onMouseLeave={() => setHoveredHref(null)}
+            onMouseLeave={() => setHoveredPage(null)}
             className="hidden lg:flex items-center gap-0.5 bg-amber-100/50 border border-amber-200/80 rounded-full p-1"
           >
             {navLinks.map((link) => {
-              const isHighlighted = (hoveredHref || activeHref) === link.href;
+              const isHighlighted = (hoveredPage || currentPage) === link.id;
               return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  onMouseEnter={() => setHoveredHref(link.href)}
-                  onClick={() => setActiveHref(link.href)}
-                  className={`relative lg:px-2.5 xl:px-3.5 py-1.5 rounded-full text-[11px] xl:text-sm font-semibold font-devanagari transition-colors duration-200 whitespace-nowrap ${
+                <button
+                  key={link.id}
+                  type="button"
+                  onMouseEnter={() => setHoveredPage(link.id)}
+                  onClick={() => handleSelectPage(link.id)}
+                  className={`relative lg:px-2.5 xl:px-3.5 py-1.5 rounded-full text-[11px] xl:text-sm font-semibold font-devanagari transition-colors duration-200 whitespace-nowrap cursor-pointer ${
                     isHighlighted ? 'text-white' : 'text-[#4A1010] hover:text-[#9A3412]'
                   }`}
                 >
@@ -161,13 +163,13 @@ export default function Navbar() {
                     />
                   )}
                   <span className="relative z-10">{link.label}</span>
-                </a>
+                </button>
               );
             })}
           </div>
 
           {/* Right Controls: Top-Right Language Dropdown + Mobile Toggle */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
@@ -244,17 +246,24 @@ export default function Navbar() {
               transition={{ duration: 0.25 }}
               className="lg:hidden overflow-hidden bg-[#FFF9F2] border-t border-amber-200"
             >
-              <div className="px-4 py-4 space-y-2">
-                {navLinks.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMobileOpen(false)}
-                    className="block px-3 py-2.5 rounded-xl font-devanagari font-semibold text-[#4A1010] hover:bg-amber-100"
-                  >
-                    {link.label}
-                  </a>
-                ))}
+              <div className="px-4 py-4 grid grid-cols-2 gap-2">
+                {navLinks.map((link) => {
+                  const active = currentPage === link.id;
+                  return (
+                    <button
+                      key={link.id}
+                      type="button"
+                      onClick={() => handleSelectPage(link.id)}
+                      className={`px-3 py-2.5 rounded-xl font-devanagari font-semibold text-sm text-left transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-gradient-to-r from-[#EA580C] to-[#9A3412] text-white shadow-sm'
+                          : 'text-[#4A1010] bg-white border border-amber-200 hover:bg-amber-100'
+                      }`}
+                    >
+                      {link.label}
+                    </button>
+                  );
+                })}
               </div>
             </motion.div>
           )}

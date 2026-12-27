@@ -2,11 +2,14 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, useScroll, useSpring, AnimatePresence } from 'framer-motion';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
+import HomeHighlights from './components/HomeHighlights';
 import PoojaCatalog from './components/PoojaCatalog';
 import AboutPandit from './components/AboutPandit';
 import SamagriOverview from './components/SamagriOverview';
 import BlogsAndFaq from './components/BlogsAndFaq';
-import BookingFooter from './components/BookingFooter';
+import ReviewsPage from './components/ReviewsPage';
+import ContactPage from './components/ContactPage';
+import Footer from './components/Footer';
 import PoojaDetailModal from './components/PoojaDetailModal';
 import SplashScreen from './components/SplashScreen';
 import FluteMusicPlayer from './components/FluteMusicPlayer';
@@ -1027,9 +1030,17 @@ const PAGE_TITLES = {
   en: 'Mumbai Pooja | Pt. Brijendra Chaturvedi - Authentic Vedic Rituals',
 };
 
+const VALID_PAGES = new Set(['home', 'poojas', 'samagri', 'about', 'reviews', 'guides', 'contact']);
+
+function getPageFromHash() {
+  const raw = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
+  return VALID_PAGES.has(raw) ? raw : 'home';
+}
+
 export default function App() {
   const { lang } = useLanguage();
   const [showSplash, setShowSplash] = useState(true);
+  const [currentPage, setCurrentPage] = useState(getPageFromHash);
   const [selectedPooja, setSelectedPooja] = useState(null);
   const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const [trackIndex, setTrackIndex] = useState(0);
@@ -1044,6 +1055,25 @@ export default function App() {
   useEffect(() => {
     document.title = PAGE_TITLES[lang];
   }, [lang]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setCurrentPage(getPageFromHash());
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleNavigate = useCallback((pageId) => {
+    const next = VALID_PAGES.has(pageId) ? pageId : 'home';
+    setCurrentPage(next);
+    const targetHash = next === 'home' ? '#/' : `#/${next}`;
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -1123,17 +1153,44 @@ export default function App() {
         className="fixed top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 via-orange-500 to-red-600 origin-left z-50"
       />
 
-      <Navbar />
+      <Navbar currentPage={currentPage} onNavigate={handleNavigate} />
 
       <main className="flex-1">
-        <HeroSection poojas={POOJA_LIST} onSelectPooja={setSelectedPooja} />
-        <PoojaCatalog poojas={POOJA_LIST} onSelectPooja={setSelectedPooja} />
-        <AboutPandit />
-        <SamagriOverview poojas={POOJA_LIST} onSelectPooja={setSelectedPooja} />
-        <BlogsAndFaq />
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentPage}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25 }}
+          >
+            {currentPage === 'home' && (
+              <>
+                <HeroSection poojas={POOJA_LIST} onSelectPooja={setSelectedPooja} />
+                <HomeHighlights
+                  poojas={POOJA_LIST}
+                  onSelectPooja={setSelectedPooja}
+                  onNavigate={handleNavigate}
+                />
+              </>
+            )}
+            {currentPage === 'poojas' && (
+              <PoojaCatalog poojas={POOJA_LIST} onSelectPooja={setSelectedPooja} />
+            )}
+            {currentPage === 'samagri' && (
+              <SamagriOverview poojas={POOJA_LIST} onSelectPooja={setSelectedPooja} />
+            )}
+            {currentPage === 'about' && <AboutPandit />}
+            {currentPage === 'reviews' && (
+              <ReviewsPage poojas={POOJA_LIST} onNavigate={handleNavigate} />
+            )}
+            {currentPage === 'guides' && <BlogsAndFaq onNavigate={handleNavigate} />}
+            {currentPage === 'contact' && <ContactPage poojas={POOJA_LIST} />}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
-      <BookingFooter poojas={POOJA_LIST} />
+      <Footer onNavigate={handleNavigate} />
 
       <FluteMusicPlayer
         isPlaying={isMusicPlaying}

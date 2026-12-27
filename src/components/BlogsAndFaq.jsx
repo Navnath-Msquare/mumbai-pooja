@@ -165,7 +165,7 @@ const BLOGS_FAQ_DATA = {
   },
 };
 
-export default function BlogsAndFaq() {
+export default function BlogsAndFaq({ onNavigate }) {
   const { lang } = useLanguage();
   const t = BLOGS_FAQ_DATA[lang];
   const [openFaq, setOpenFaq] = useState(0);
@@ -215,12 +215,13 @@ export default function BlogsAndFaq() {
                   </p>
                 </div>
                 <div className="mt-5 pt-4 border-t border-amber-100">
-                  <a
-                    href="#contact"
-                    className="text-xs font-devanagari font-bold text-[#C2410C] hover:text-[#7C2D12]"
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('contact')}
+                    className="text-xs font-devanagari font-bold text-[#C2410C] hover:text-[#7C2D12] cursor-pointer"
                   >
                     {t.consultLink}
-                  </a>
+                  </button>
                 </div>
               </motion.article>
             ))}
